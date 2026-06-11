@@ -1,43 +1,91 @@
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import { getProfile, getReadingStats } from "@/lib/actions/profile";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
+import type { Profile } from "@/types/database";
 
-export const metadata = {
-  title: "My Profile | DivyaPath",
-};
+export default function ProfilePage() {
+  const router = useRouter();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [stats, setStats] = useState({ booksReading: 0, totalBookmarks: 0, chaptersCompleted: 0 });
+  const [recentActivity, setRecentActivity] = useState<Record<string, unknown>[]>([]);
+  const [memberSince, setMemberSince] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
 
-export default async function ProfilePage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  useEffect(() => {
+    async function loadData() {
+      const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-  if (!user) {
-    redirect("/login");
+      if (!user) {
+        router.push("/login");
+        return;
+      }
+
+      const [profileData, statsData] = await Promise.all([
+        getProfile(user.id),
+        getReadingStats(user.id),
+      ]);
+
+      setProfile(profileData);
+      setStats(statsData);
+
+      // Fetch recent reading activity
+      const { data: activity } = await supabase
+        .from("reading_history")
+        .select(
+          `
+          *,
+          book:books(title, slug),
+          chapter:chapters(title, number)
+        `
+        )
+        .eq("user_id", user.id)
+        .order("last_read_at", { ascending: false })
+        .limit(5);
+
+      setRecentActivity(activity || []);
+
+      setMemberSince(
+        new Date(user.created_at).toLocaleDateString("en-US", {
+          month: "long",
+          year: "numeric",
+        })
+      );
+
+      setIsLoading(false);
+    }
+    loadData();
+  }, [router]);
+
+  if (isLoading) {
+    return (
+      <div className="container mx-auto px-4 py-8 max-w-4xl">
+        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 mb-8">
+          <Skeleton className="h-24 w-24 rounded-full" />
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-48" />
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-4 w-24" />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-24 rounded-lg" />
+          ))}
+        </div>
+      </div>
+    );
   }
-
-  const [profile, stats] = await Promise.all([
-    getProfile(user.id),
-    getReadingStats(user.id),
-  ]);
-
-  // Fetch recent reading activity
-  const { data: recentActivity } = await supabase
-    .from("reading_history")
-    .select(
-      `
-      *,
-      book:books(title, slug),
-      chapter:chapters(title, number)
-    `
-    )
-    .eq("user_id", user.id)
-    .order("last_read_at", { ascending: false })
-    .limit(5);
 
   const initials = profile?.full_name
     ? profile.full_name
@@ -45,12 +93,7 @@ export default async function ProfilePage() {
         .map((n) => n[0])
         .join("")
         .toUpperCase()
-    : user.email?.[0]?.toUpperCase() || "U";
-
-  const memberSince = new Date(user.created_at).toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
+    : "U";
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl">
@@ -116,9 +159,9 @@ export default async function ProfilePage() {
           <CardTitle>Recent Activity</CardTitle>
         </CardHeader>
         <CardContent>
-          {recentActivity && recentActivity.length > 0 ? (
+          {recentActivity.length > 0 ? (
             <div className="space-y-4">
-              {recentActivity.map((entry: Record<string, unknown>) => {
+              {recentActivity.map((entry) => {
                 const book = entry.book as { title: string; slug: string } | null;
                 const chapter = entry.chapter as {
                   title: string;

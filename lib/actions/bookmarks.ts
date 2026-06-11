@@ -1,9 +1,7 @@
-"use server";
-
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 
 export async function getBookmarks(userId: string) {
-  const supabase = await createClient();
+  const supabase = createClient();
 
   const { data, error } = await supabase
     .from("bookmarks")
@@ -32,7 +30,7 @@ export async function addBookmark(
   chapterId: string,
   note?: string
 ) {
-  const supabase = await createClient();
+  const supabase = createClient();
 
   const { data, error } = await supabase
     .from("bookmarks")
@@ -54,7 +52,7 @@ export async function addBookmark(
 }
 
 export async function removeBookmark(bookmarkId: string, userId: string) {
-  const supabase = await createClient();
+  const supabase = createClient();
 
   const { error } = await supabase
     .from("bookmarks")
@@ -74,7 +72,7 @@ export async function updateBookmarkNote(
   userId: string,
   note: string
 ) {
-  const supabase = await createClient();
+  const supabase = createClient();
 
   const { error } = await supabase
     .from("bookmarks")

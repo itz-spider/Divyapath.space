@@ -1,8 +1,8 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 import type { Religion, Book, Chapter, Verse } from "@/types/database";
 
 export async function getReligions(): Promise<Religion[]> {
-  const supabase = await createClient();
+  const supabase = createClient();
   const { data, error } = await supabase
     .from("religions")
     .select("*")
@@ -17,7 +17,7 @@ export async function getReligions(): Promise<Religion[]> {
 }
 
 export async function getReligionBySlug(slug: string): Promise<Religion | null> {
-  const supabase = await createClient();
+  const supabase = createClient();
   const { data, error } = await supabase
     .from("religions")
     .select("*")
@@ -35,7 +35,7 @@ export async function getReligionBySlug(slug: string): Promise<Religion | null> 
 export async function getBooks(
   religionId?: string
 ): Promise<(Book & { religion: Religion })[]> {
-  const supabase = await createClient();
+  const supabase = createClient();
   let query = supabase.from("books").select("*, religion:religions(*)");
 
   if (religionId) {
@@ -55,7 +55,7 @@ export async function getBooks(
 export async function getBookBySlug(
   slug: string
 ): Promise<(Book & { religion: Religion }) | null> {
-  const supabase = await createClient();
+  const supabase = createClient();
   const { data, error } = await supabase
     .from("books")
     .select("*, religion:religions(*)")
@@ -74,7 +74,7 @@ export async function getChapter(
   bookId: string,
   chapterNumber: number
 ): Promise<Chapter | null> {
-  const supabase = await createClient();
+  const supabase = createClient();
   const { data, error } = await supabase
     .from("chapters")
     .select("*")
@@ -91,7 +91,7 @@ export async function getChapter(
 }
 
 export async function getChaptersByBookId(bookId: string): Promise<Chapter[]> {
-  const supabase = await createClient();
+  const supabase = createClient();
   const { data, error } = await supabase
     .from("chapters")
     .select("*")
@@ -107,7 +107,7 @@ export async function getChaptersByBookId(bookId: string): Promise<Chapter[]> {
 }
 
 export async function getVerses(chapterId: string): Promise<Verse[]> {
-  const supabase = await createClient();
+  const supabase = createClient();
   const { data, error } = await supabase
     .from("verses")
     .select("*")
@@ -126,7 +126,7 @@ export async function getAdjacentChapters(
   bookId: string,
   currentNumber: number
 ): Promise<{ prev: Chapter | null; next: Chapter | null }> {
-  const supabase = await createClient();
+  const supabase = createClient();
 
   const [prevResult, nextResult] = await Promise.all([
     supabase

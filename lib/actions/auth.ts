@@ -1,10 +1,7 @@
-"use server";
-
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 
 export async function signIn(email: string, password: string) {
-  const supabase = await createClient();
+  const supabase = createClient();
 
   const { error } = await supabase.auth.signInWithPassword({
     email,
@@ -23,7 +20,7 @@ export async function signUp(
   password: string,
   fullName: string
 ) {
-  const supabase = await createClient();
+  const supabase = createClient();
 
   const { error } = await supabase.auth.signUp({
     email,
@@ -43,13 +40,12 @@ export async function signUp(
 }
 
 export async function signOut() {
-  const supabase = await createClient();
+  const supabase = createClient();
   await supabase.auth.signOut();
-  redirect("/");
 }
 
 export async function signInWithOAuth(provider: "google" | "github") {
-  const supabase = await createClient();
+  const supabase = createClient();
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,

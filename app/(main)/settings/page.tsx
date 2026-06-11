@@ -11,6 +11,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { useTheme } from "next-themes";
 import { createClient } from "@/lib/supabase/client";
 import { updateProfile, changePassword, deleteAccount } from "@/lib/actions/profile";
+// Note: profile actions now use client-side Supabase client
 
 export default function SettingsPage() {
   const [fullName, setFullName] = useState("");

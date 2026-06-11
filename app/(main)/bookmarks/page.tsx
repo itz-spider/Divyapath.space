@@ -1,25 +1,57 @@
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import { getBookmarks } from "@/lib/actions/bookmarks";
 import { BookmarkCard } from "@/components/bookmarks/bookmark-card";
+import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
-export const metadata = {
-  title: "My Bookmarks | DivyaPath",
-};
+export default function BookmarksPage() {
+  const router = useRouter();
+  const [bookmarks, setBookmarks] = useState<Awaited<ReturnType<typeof getBookmarks>>>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-export default async function BookmarksPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  useEffect(() => {
+    async function loadData() {
+      const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
-  if (!user) {
-    redirect("/login");
+      if (!user) {
+        router.push("/login");
+        return;
+      }
+
+      const data = await getBookmarks(user.id);
+      setBookmarks(data);
+      setIsLoading(false);
+    }
+    loadData();
+  }, [router]);
+
+  if (isLoading) {
+    return (
+      <div className="container mx-auto px-4 py-8 max-w-4xl">
+        <div className="mb-8">
+          <Skeleton className="h-8 w-48 mb-2" />
+          <Skeleton className="h-5 w-32" />
+        </div>
+        <div className="space-y-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="p-4 border rounded-lg">
+              <Skeleton className="h-4 w-3/4 mb-2" />
+              <Skeleton className="h-3 w-1/2 mb-2" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   }
-
-  const bookmarks = await getBookmarks(user.id);
 
   // Group bookmarks by book
   const groupedBookmarks: Record<

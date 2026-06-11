@@ -1,9 +1,7 @@
-"use server";
-
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 
 export async function getReadingHistory(userId: string) {
-  const supabase = await createClient();
+  const supabase = createClient();
 
   const { data, error } = await supabase
     .from("reading_history")
@@ -31,7 +29,7 @@ export async function updateReadingProgress(
   verseNumber: number,
   progress: number
 ) {
-  const supabase = await createClient();
+  const supabase = createClient();
 
   const { error } = await supabase.rpc("update_reading_progress", {
     p_user_id: userId,
@@ -49,7 +47,7 @@ export async function updateReadingProgress(
 }
 
 export async function getContinueReading(userId: string) {
-  const supabase = await createClient();
+  const supabase = createClient();
 
   const { data, error } = await supabase
     .from("reading_history")

@@ -1,12 +1,12 @@
 # Deployment Guide
 
-This guide covers deploying DivyaPath to Cloudflare Pages with a Supabase backend.
+This guide covers deploying DivyaPath as a static site to Hostinger shared hosting with a Supabase backend.
 
 ## Prerequisites
 
-- A [Cloudflare](https://cloudflare.com) account
+- A [Hostinger](https://hostinger.com) shared hosting account
 - A [Supabase](https://supabase.com) project
-- A domain name (optional, Cloudflare provides a `.pages.dev` subdomain)
+- A domain name (e.g., divyapath.space)
 - The [Supabase CLI](https://supabase.com/docs/guides/cli) installed locally
 - Node.js 18+ and pnpm installed locally
 
@@ -30,7 +30,6 @@ This guide covers deploying DivyaPath to Cloudflare Pages with a Supabase backen
 
 5. Seed the database with initial data:
    ```bash
-   # Using the Supabase SQL Editor or CLI
    supabase db seed
    ```
 
@@ -55,133 +54,127 @@ This guide covers deploying DivyaPath to Cloudflare Pages with a Supabase backen
    - Set the authorization callback URL: `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`
 
 5. Under **URL Configuration**, set:
-   - **Site URL**: `https://your-domain.com` (your production URL)
-   - **Redirect URLs**: Add `https://your-domain.com/auth/callback` and `https://your-domain.com/auth/confirm`
+   - **Site URL**: `https://divyapath.space` (your production URL)
+   - **Redirect URLs**: Add `https://divyapath.space/auth/callback` and `https://divyapath.space/auth/confirm`
 
-## Step 3: Connect GitHub Repo to Cloudflare Pages
+## Step 3: Build the Static Site
 
-1. Log into the [Cloudflare Dashboard](https://dash.cloudflare.com).
+1. Clone the repository and install dependencies:
+   ```bash
+   git clone https://github.com/itz-spider/Divyapath.space.git
+   cd Divyapath.space
+   pnpm install
+   ```
 
-2. Navigate to **Workers & Pages > Create application > Pages > Connect to Git**.
+2. Create `.env.local` with your Supabase credentials:
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=https://xxxxxxxx.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key_here
+   NEXT_PUBLIC_SITE_URL=https://divyapath.space
+   ```
 
-3. Select your GitHub repository.
+3. Build the static site:
+   ```bash
+   pnpm build
+   ```
 
-4. Configure the build settings:
-   - **Framework preset**: None (custom)
-   - **Build command**: `npx @cloudflare/next-on-pages`
-   - **Build output directory**: `.vercel/output/static`
-   - **Root directory**: `/` (or your project root)
+4. This generates an `out/` directory containing the complete static site.
 
-5. Add Node.js version environment variable:
-   - **NODE_VERSION**: `18`
+## Step 4: Upload to Hostinger
 
-6. Click **Save and Deploy**.
+1. Log in to Hostinger hPanel.
 
-## Step 4: Configure Environment Variables
+2. Go to **File Manager**.
 
-In the Cloudflare Pages dashboard, go to your project **Settings > Environment variables** and add:
+3. Navigate to `public_html`.
 
-| Variable | Value | Environment |
-|----------|-------|-------------|
-| `NEXT_PUBLIC_SUPABASE_URL` | `https://xxxxxxxx.supabase.co` | Production & Preview |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Your Supabase anon key | Production & Preview |
-| `NEXT_PUBLIC_SITE_URL` | `https://your-domain.com` | Production |
-| `NEXT_PUBLIC_SITE_URL` | `https://your-preview.pages.dev` | Preview |
-| `NODE_VERSION` | `18` | Production & Preview |
+4. **Backup existing files** (if any), then delete them.
 
-## Step 5: Custom Domain Setup
+5. Upload ALL contents of the `out/` folder to `public_html`.
+   - You can use the File Manager upload feature
+   - Or upload via FTP/SFTP using credentials from hPanel
 
-1. In Cloudflare Pages, go to your project **Custom domains**.
+6. Ensure the `.htaccess` file is present in `public_html` with these contents:
+   ```apache
+   RewriteEngine On
+   RewriteBase /
+   RewriteRule ^index\.html$ - [L]
+   RewriteCond %{REQUEST_FILENAME} !-f
+   RewriteCond %{REQUEST_FILENAME} !-d
+   RewriteRule . /index.html [L]
+   ```
+   This file is included in the `public/` folder and should be part of the `out/` build output.
 
-2. Click **Set up a custom domain**.
+## Step 5: Domain Setup
 
-3. Enter your domain (e.g., `divyapath.com` or `app.divyapath.com`).
+1. In your domain registrar, point `divyapath.space` to Hostinger nameservers:
+   - `ns1.dns-parking.com`
+   - `ns2.dns-parking.com`
+   (Check hPanel for the exact nameservers assigned to your account)
 
-4. If your domain is already on Cloudflare:
-   - The DNS record will be added automatically.
+2. In Hostinger hPanel, add your domain under **Domains** section.
 
-5. If your domain is elsewhere:
-   - Add a CNAME record pointing to `your-project.pages.dev`.
-
-6. Wait for the SSL certificate to be provisioned (usually takes a few minutes).
+3. Enable SSL (Hostinger provides free SSL certificates via Let's Encrypt).
 
 ## Step 6: Update Supabase Auth Redirect URLs
 
-After deployment, update your Supabase Auth configuration:
+After deployment, verify your Supabase Auth configuration:
 
 1. Go to your Supabase dashboard **Authentication > URL Configuration**.
 
-2. Update the **Site URL** to your production domain:
+2. Confirm the **Site URL** is set to:
    ```
-   https://your-domain.com
+   https://divyapath.space
    ```
 
-3. Add redirect URLs for both production and preview:
+3. Confirm redirect URLs include:
    ```
-   https://your-domain.com/auth/callback
-   https://your-domain.com/auth/confirm
-   https://your-project.pages.dev/auth/callback
-   https://your-project.pages.dev/auth/confirm
+   https://divyapath.space/auth/callback
+   https://divyapath.space/auth/confirm
    ```
 
 4. If using OAuth providers (Google, GitHub), update the callback URLs in those provider consoles to include your production domain.
 
-## Build Configuration
-
-The project uses `@cloudflare/next-on-pages` to build Next.js for the Cloudflare Pages runtime. Key configuration:
-
-### wrangler.toml
-```toml
-name = "divyapath"
-compatibility_date = "2024-12-01"
-compatibility_flags = ["nodejs_compat"]
-pages_build_output_dir = ".vercel/output/static"
-```
-
-### Package Scripts
-
-```json
-{
-  "build": "next build",
-  "pages:build": "npx @cloudflare/next-on-pages",
-  "pages:deploy": "npx wrangler pages deploy .vercel/output/static"
-}
-```
-
 ## Troubleshooting
 
-### Build Failures
+### Client-Side Routing Not Working
 
-- **Module not found errors**: Ensure all dependencies are in `package.json`. Cloudflare Pages runs a fresh `npm install` during build.
-- **Node.js version issues**: Set `NODE_VERSION=18` in environment variables.
-- **Edge runtime issues**: Some Next.js features may not be available on Cloudflare Workers. Check the [@cloudflare/next-on-pages docs](https://github.com/cloudflare/next-on-pages) for compatibility.
+If navigating to pages directly gives a 404:
+- Verify the `.htaccess` file exists in `public_html`
+- Ensure Apache mod_rewrite is enabled (contact Hostinger support if needed)
 
-### Runtime Issues
+### Authentication Not Working
 
-- **Auth not working**: Verify `NEXT_PUBLIC_SITE_URL` matches your deployed URL exactly (including https://).
-- **OAuth redirect errors**: Ensure redirect URLs are configured in both Supabase Auth settings and the OAuth provider (Google/GitHub) console.
-- **Database connection errors**: Verify `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set correctly in Cloudflare Pages environment variables.
-- **CORS errors**: Add your production domain to the allowed origins in Supabase dashboard under Settings > API.
+- Verify `NEXT_PUBLIC_SITE_URL` in your `.env.local` matches your deployed URL exactly (including `https://`)
+- Check that redirect URLs are configured in Supabase Auth settings
+- Check browser console for CORS errors - add your domain to Supabase allowed origins
 
-### Performance
+### OAuth Redirect Errors
 
-- **Cold starts**: Cloudflare Pages uses edge functions which have minimal cold starts compared to traditional serverless.
-- **Caching**: Static assets are cached automatically on Cloudflare's CDN. Consider adding cache headers for API responses where appropriate.
-- **Database latency**: Choose a Supabase region close to your primary user base. Consider enabling Supabase connection pooling for better performance.
+- Ensure redirect URLs are configured in both Supabase Auth settings and the OAuth provider (Google/GitHub) console
+- The callback URL should be `https://divyapath.space/auth/callback`
+
+### Build Issues
+
+- Make sure all environment variables are set in `.env.local` before building
+- The `NEXT_PUBLIC_` prefix is required for variables to be available in the static build
 
 ## Environment Variables Reference
 
-| Variable | Description | Where to Set |
-|----------|-------------|-------------|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Cloudflare Pages env vars |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase public API key | Cloudflare Pages env vars |
-| `NEXT_PUBLIC_SITE_URL` | Your production site URL | Cloudflare Pages env vars |
-| `NODE_VERSION` | Node.js version for build | Cloudflare Pages env vars |
+| Variable | Description | Required |
+|----------|-------------|----------|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Yes |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase public API key | Yes |
+| `NEXT_PUBLIC_SITE_URL` | Your production site URL | Yes |
 
-## Continuous Deployment
+Since this is a static export, all environment variables are baked into the build at compile time. There are no server-side runtime environment variables.
 
-Once connected to GitHub, Cloudflare Pages automatically deploys:
-- **Production**: Every push to the `main` branch
-- **Preview**: Every push to any other branch or pull request
+## Updating the Site
 
-Preview deployments get a unique URL like `https://abc123.your-project.pages.dev` which is useful for testing changes before merging to main.
+To deploy updates:
+
+1. Pull the latest code
+2. Run `pnpm build`
+3. Upload the new `out/` folder contents to `public_html` (replacing existing files)
+
+Consider setting up a GitHub Action to automate the build and FTP upload process.

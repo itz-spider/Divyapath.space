@@ -1,6 +1,4 @@
-"use server";
-
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 import type { Book, Religion } from "@/types/database";
 
 export interface SearchResults {
@@ -29,7 +27,7 @@ export async function searchAll(
     return { books: [], verses: [] };
   }
 
-  const supabase = await createClient();
+  const supabase = createClient();
 
   // Escape LIKE wildcard characters in user input to prevent unintended pattern matching
   const escapedQuery = query

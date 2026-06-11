@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "pages:build": "npx @cloudflare/next-on-pages",
+    "export": "next build",
     "start": "next start",
     "lint": "next lint"
   },
@@ -30,7 +30,6 @@
     "tailwind-merge": "^2.6.0"
   },
   "devDependencies": {
-    "@cloudflare/next-on-pages": "^1.13.6",
     "@types/node": "^22.10.5",
     "@types/react": "^19.0.3",
     "@types/react-dom": "^19.0.3",
@@ -39,7 +38,6 @@
     "eslint-config-next": "^15.1.0",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
-    "typescript": "^5.7.2",
-    "wrangler": "^3.99.0"
+    "typescript": "^5.7.2"
   }
 }

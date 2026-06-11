@@ -1,11 +1,8 @@
-"use server";
-
-import { createClient } from "@/lib/supabase/server";
-import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/types/database";
 
 export async function getProfile(userId: string) {
-  const supabase = await createClient();
+  const supabase = createClient();
 
   const { data, error } = await supabase
     .from("profiles")
@@ -24,7 +21,7 @@ export async function updateProfile(
   userId: string,
   data: { full_name?: string; username?: string; avatar_url?: string }
 ) {
-  const supabase = await createClient();
+  const supabase = createClient();
 
   const { error } = await supabase
     .from("profiles")
@@ -42,7 +39,7 @@ export async function updateProfile(
 }
 
 export async function getReadingStats(userId: string) {
-  const supabase = await createClient();
+  const supabase = createClient();
 
   const [booksResult, bookmarksResult, historyResult] = await Promise.all([
     supabase
@@ -71,7 +68,7 @@ export async function getReadingStats(userId: string) {
 }
 
 export async function changePassword(newPassword: string) {
-  const supabase = await createClient();
+  const supabase = createClient();
 
   const { error } = await supabase.auth.updateUser({
     password: newPassword,
@@ -85,24 +82,14 @@ export async function changePassword(newPassword: string) {
 }
 
 export async function deleteAccount(userId: string) {
-  const supabase = await createClient();
+  const supabase = createClient();
 
   // Delete user data from application tables
   await supabase.from("bookmarks").delete().eq("user_id", userId);
   await supabase.from("reading_history").delete().eq("user_id", userId);
   await supabase.from("profiles").delete().eq("id", userId);
 
-  // Delete the auth.users entry using the service-role client
-  const serviceClient = createServiceRoleClient();
-  const { error: deleteAuthError } = await serviceClient.auth.admin.deleteUser(userId);
-
-  if (deleteAuthError) {
-    // If service role key is not configured, sign out anyway but return a warning
-    await supabase.auth.signOut();
-    return { error: `Profile data deleted but auth record removal failed: ${deleteAuthError.message}` };
-  }
-
-  // Sign out the user
+  // Sign out the user (actual auth.users deletion requires service-role key on backend)
   await supabase.auth.signOut();
 
   return { error: null };

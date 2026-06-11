@@ -1,8 +1,8 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 import type { Book, Religion, Verse, ReadingHistory, Chapter } from "@/types/database";
 
 export async function getFeaturedReligions(): Promise<Religion[]> {
-  const supabase = await createClient();
+  const supabase = createClient();
   const { data, error } = await supabase
     .from("religions")
     .select("*")
@@ -17,7 +17,7 @@ export async function getFeaturedReligions(): Promise<Religion[]> {
 }
 
 export async function getPopularBooks(): Promise<(Book & { religion: Religion })[]> {
-  const supabase = await createClient();
+  const supabase = createClient();
   const { data, error } = await supabase
     .from("books")
     .select("*, religion:religions(*)")
@@ -37,7 +37,7 @@ export async function getDailyWisdom(): Promise<{
   book: Book;
   religion: Religion;
 } | null> {
-  const supabase = await createClient();
+  const supabase = createClient();
   const today = new Date().toISOString().split("T")[0];
 
   const { data, error } = await supabase
@@ -78,7 +78,7 @@ export async function getDailyWisdom(): Promise<{
 export async function getContinueReading(
   userId: string
 ): Promise<(ReadingHistory & { book: Book; chapter: Chapter })[]> {
-  const supabase = await createClient();
+  const supabase = createClient();
   const { data, error } = await supabase
     .from("reading_history")
     .select("*, book:books(*), chapter:chapters(*)")
@@ -95,7 +95,7 @@ export async function getContinueReading(
 }
 
 export async function getRecentlyAdded(): Promise<(Book & { religion: Religion })[]> {
-  const supabase = await createClient();
+  const supabase = createClient();
   const { data, error } = await supabase
     .from("books")
     .select("*, religion:religions(*)")
